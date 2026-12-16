@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python Data Visualization: Line Chart with CSV &amp; Pandas | Alphagen Learning</title>
+
+  <!-- Google Fonts: Poppins & Fira Code -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome & Canvas Confetti CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+            mono: ['Fira Code', 'monospace']
+          },
+          colors: {
+            alphagen: {
+              purple: '#5E48C4',
+              purpleDark: '#4A3AAD',
+              purpleMid: '#7B6ED4',
+              purplePale: '#EAE7FE',
+              purpleGhost: '#F5F4FF',
+              yellow: '#FFD071',
+              yellowDark: '#E6B84A',
+              yellowPale: '#FFF3CC',
+              nearBlack: '#1A1A1A',
+              darkGrey: '#404048',
+              midGrey: '#888896',
+              lightGrey: '#F2F2F4',
+              cyan: '#59E4FB',
+              cyanDark: '#055F6E',
+              cyanPale: '#E0FAFE',
+              coral: '#ED5661',
+              coralDark: '#993040',
+              coralPale: '#FFF0F1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #0f081d;
+      font-family: 'Poppins', sans-serif;
+      color: #1A1A1A;
+      overflow-x: hidden;
+      user-select: none;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stage-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .slide-stage {
+      width: 1280px;
+      height: 720px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border: 1px solid #EAE7FE;
+      transform-origin: top center;
+    }
+
+    .slide-panel {
+      width: 1280px;
+      height: 720px;
+      padding: 66px 42px 18px 42px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    .slide-panel.active {
+      display: flex;
+      animation: slideInSmooth 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideInSmooth {
+      from { opacity: 0; transform: scale(0.985) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .btn-interactive {
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-interactive:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 20px -5px rgba(94, 72, 196, 0.3);
+    }
+    .btn-interactive:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .nav-bar {
+      width: 1280px;
+      margin: 12px auto 8px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      transform-origin: top center;
+    }
+
+    .nav-btn {
+      background: #2A1C68;
+      color: #FFD071;
+      border: 2px solid #5E48C4;
+      padding: 10px 24px;
+      border-radius: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: #5E48C4;
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .nav-btn.finish-btn {
+      background: #FFD071;
+      color: #1A1A1A;
+      border-color: #FFD071;
+      animation: pulseFinish 1.6s infinite alternate;
+    }
+
+    @keyframes pulseFinish {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 208, 113, 0.6); }
+      100% { transform: scale(1.05); box-shadow: 0 0 16px 4px rgba(255, 208, 113, 0.4); }
+    }
+
+    .dot-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2A1C68;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dot-indicator.active {
+      background: #FFD071;
+      width: 18px;
+      border-radius: 10px;
+    }
+
+    .spark-wavy-underline {
+      position: relative;
+      display: inline-block;
+      color: #5E48C4;
+    }
+    .spark-wavy-underline::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -6px;
+      width: 100%;
+      height: 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q 5 0, 10 2 T 20 2' fill='none' stroke='%23FFD071' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 20px 12px;
+    }
+
+    .quiz-option {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1A1A1A;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .quiz-option:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+      transform: translateX(2px);
+    }
+    .quiz-option.selected-correct {
+      background: #f0fdf4 !important;
+      border-color: #22c55e !important;
+      color: #14532d !important;
+    }
+    .quiz-option.selected-wrong {
+      background: #FFF0F1 !important;
+      border-color: #ED5661 !important;
+      color: #993040 !important;
+    }
+
+    .checkbox-card {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .checkbox-card:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+    }
+    .checkbox-card.checked {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .checkbox-box {
+      width: 21px;
+      height: 21px;
+      border: 2px solid #5E48C4;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 11px;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .checkbox-card.checked .checkbox-box {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+
+    .code-select {
+      background: #1e293b;
+      color: #FFD071;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-family: 'Fira Code', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .code-select:hover, .code-select:focus {
+      border-color: #59E4FB;
+      background: #0f172a;
+    }
+
+    .code-line-row {
+      padding: 3px 7px;
+      border-radius: 8px;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .code-line-row:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .code-line-row.active-line {
+      background: rgba(94, 72, 196, 0.28);
+      border-left-color: #FFD071;
+    }
+  </style>
+</head>
+
+<body>
+<div class="stage-wrapper">
+
+  <!-- TOP ALPHAGEN BRANDING BAR -->
+  <header class="w-full bg-alphagen-purpleDark px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-white shadow-md rounded-2xl mb-3 border border-alphagen-purpleMid">
+    <div class="flex items-center gap-3">
+      <div class="bg-alphagen-yellow text-alphagen-nearBlack px-4 py-2 rounded-xl font-extrabold text-xs md:text-sm shadow-sm flex items-center gap-2">
+        <span class="tracking-wide">ALPHAGEN LEARNING</span>
+      </div>
+      <span class="font-extrabold text-base md:text-lg tracking-tight text-white">
+        Python Data Visualization: Line Chart with CSV &amp; Pandas
+      </span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="toggleAudio()" id="top-audio-btn" class="bg-alphagen-purple hover:bg-alphagen-purpleMid text-white p-2 rounded-lg transition-all" title="Toggle Sound">
+        <i class="fa-solid fa-volume-high text-base" id="sound-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1280x720 FIXED PRESENTATION STAGE -->
+  <div class="slide-stage">
+
+    <!-- Header Navigation Bar inside Stage -->
+    <header class="w-full bg-white border-b border-alphagen-purplePale px-6 py-2.5 flex items-center justify-between relative z-50">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-alphagen-purple flex items-center justify-center text-white text-xl shadow-md shadow-alphagen-purple/20">
+          <i class="fa-solid fa-file-csv"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base text-alphagen-purple tracking-tight">Line Chart with CSV &amp; Pandas</h1>
+          <p class="text-xs font-semibold text-alphagen-yellowDark">Reading CSV Files, Pandas DataFrames &amp; Line Plots</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5" id="header-dots-container"></div>
+
+      <div class="flex items-center gap-3">
+        <span id="slide-counter-pill" class="text-xs font-bold text-alphagen-purple bg-alphagen-purpleGhost px-3.5 py-1.5 rounded-full border border-alphagen-purplePale">
+          Slide 1 / 9
+        </span>
+
+        <select id="slide-dropdown" onchange="goToSlide(parseInt(this.value))" class="text-xs font-bold text-alphagen-nearBlack bg-alphagen-lightGrey hover:bg-slate-200 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer focus:outline-none focus:border-alphagen-purple transition max-w-[235px]">
+          <option value="1">1. Title: Line Chart with CSV &amp; Pandas</option>
+          <option value="2">2. Recap &amp; Today's Agenda</option>
+          <option value="3">3. Warm-Up Knowledge Check</option>
+          <option value="4">4. What Is a CSV File? (macOS &amp; Windows)</option>
+          <option value="5">5. Why CSV + Pandas? (Benefits &amp; Install)</option>
+          <option value="6">6. Sample CSV: water_intake.csv</option>
+          <option value="7">7. Interactive Lab: Weekly Water Intake Plot</option>
+          <option value="8">8. Coding Challenges 1 &amp; 2</option>
+          <option value="9">9. Final Knowledge Check &amp; Celebrate</option>
+        </select>
+
+        <button onclick="toggleAudio()" id="audio-btn" class="w-9 h-9 rounded-xl bg-alphagen-purpleGhost hover:bg-alphagen-purplePale text-alphagen-purple border border-alphagen-purplePale flex items-center justify-center text-sm transition btn-interactive" title="Toggle Sound">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= SLIDE 1: TITLE SCREEN ================= -->
+    <div id="slide-1" class="slide-panel active justify-center items-center text-center">
+      <div class="inline-flex items-center gap-2 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale text-alphagen-purple text-xs font-extrabold px-6 py-2 rounded-full mb-6 tracking-wider uppercase">
+        <i class="fa-solid fa-table-columns text-alphagen-yellowDark"></i> PYTHON DATA ANALYTICS • PART 2
+      </div>
+
+      <h1 class="text-5xl md:text-6xl font-extrabold text-alphagen-nearBlack mb-10 tracking-tight leading-tight max-w-4xl">
+        Line Chart Using <br><span class="spark-wavy-underline">CSV and Pandas</span>
+      </h1>
+
+      <button onclick="nextSlide(); playSound('pop')" class="bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold text-xl px-12 py-5 rounded-2xl shadow-xl btn-interactive flex items-center gap-3">
+        <span>Start Exploring</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- ================= SLIDE 2: RECAP & TODAY'S AGENDA (2 COLUMNS) ================= -->
+    <div id="slide-2" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Lesson Overview</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">What Was Covered Before &amp; Today's Agenda</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-8 my-auto items-stretch">
+        <!-- Left Column: What Was Covered Before -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-6 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-11 h-11 rounded-2xl bg-alphagen-purple text-white text-lg flex items-center justify-center shadow">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+              </div>
+              <h3 class="font-extrabold text-xl text-alphagen-purple">What Was Covered Before</h3>
+            </div>
+
+            <ul class="space-y-3 text-sm font-semibold text-alphagen-nearBlack">
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <span>Understanding the <strong>5 Types of Data</strong> </span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <span><strong>Installing Python Libraries</strong> </span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <span><strong>Understanding Graph Types</strong> </span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <span><strong>Creating the First Plot</strong> </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right Column: Today's Agenda -->
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3.5 mb-5">
+              <span class="bg-alphagen-yellow text-alphagen-nearBlack text-xs font-extrabold px-4 py-1.5 rounded-full uppercase tracking-wider">
+                TODAY'S AGENDA
+              </span>
+           
+            </div>
+
+            <div class="space-y-4">
+              <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-alphagen-purple text-white font-extrabold text-lg flex items-center justify-center shrink-0">
+                  1
+                </div>
+                <div>
+                  <h4 class="font-extrabold text-base text-alphagen-yellow mb-1">
+                    Creating a Line Plot Using CSV and Pandas
+                  </h4>
+                  
+                </div>
+              </div>
+
+              <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-alphagen-cyan text-alphagen-nearBlack font-extrabold text-lg flex items-center justify-center shrink-0">
+                  2
+                </div>
+                <div>
+                  <h4 class="font-extrabold text-base text-alphagen-cyan mb-1">
+                    Observing Data Changes Based on Parameters
+                  </h4>
+                  
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-alphagen-purple/30 border border-alphagen-purpleMid rounded-2xl px-4 py-3 text-xs font-bold text-alphagen-yellow flex items-center gap-2">
+            <i class="fa-solid fa-rocket"></i>
+          
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 3: WARM-UP KNOWLEDGE CHECK ================= -->
+    <div id="slide-3" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Warm-Up Knowledge Check</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Quick Review: Data Types &amp; Line Charts</h2>
+      </div>
+
+      <div class="space-y-4 my-auto">
+        <!-- Question 1: Pick the 5 Types of Data from a Mixed List -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-4 rounded-3xl flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-extrabold text-sm md:text-base text-alphagen-nearBlack">
+              1. Pick all <span class="text-alphagen-purple underline">5 real Types of Data</span> from the list below :
+            </h4>
+            <span id="s3-q1-badge" class="text-xs font-extrabold text-alphagen-purple bg-white px-3.5 py-1 rounded-full border border-alphagen-purplePale">
+              Found: 0 / 5
+            </span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3">
+            <button onclick="checkDataTypePick(this, true)" class="quiz-option justify-center font-bold py-3">Numerical Data</button>
+            <button onclick="checkDataTypePick(this, false)" class="quiz-option justify-center font-bold py-3">Musical Data</button>
+            <button onclick="checkDataTypePick(this, true)" class="quiz-option justify-center font-bold py-3">Categorical Data</button>
+            <button onclick="checkDataTypePick(this, false)" class="quiz-option justify-center font-bold py-3">Invisible Data</button>
+            <button onclick="checkDataTypePick(this, true)" class="quiz-option justify-center font-bold py-3">Ordinal Data</button>
+            <button onclick="checkDataTypePick(this, true)" class="quiz-option justify-center font-bold py-3">Time-Series Data</button>
+            <button onclick="checkDataTypePick(this, false)" class="quiz-option justify-center font-bold py-3">Gravity Data</button>
+            <button onclick="checkDataTypePick(this, true)" class="quiz-option justify-center font-bold py-3">Boolean Data</button>
+          </div>
+        </div>
+
+        <!-- Question 2: Which Type of Data Uses Line Charts Most? -->
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark p-4 rounded-3xl flex flex-col gap-3">
+          <h4 class="font-extrabold text-sm md:text-base text-alphagen-nearBlack">
+            2. In which type of data are <span class="text-alphagen-purple">Line Charts</span> most helpful and commonly used?
+          </h4>
+
+          <div class="grid grid-cols-4 gap-3">
+            <button onclick="checkLineDataType(this, false)" class="quiz-option justify-center font-bold py-3">Boolean Data (True / False)</button>
+            <button onclick="checkLineDataType(this, true)" class="quiz-option justify-center font-bold py-3">Time-Series Data</button>
+            <button onclick="checkLineDataType(this, false)" class="quiz-option justify-center font-bold py-3">Categorical Data</button>
+            <button onclick="checkLineDataType(this, false)" class="quiz-option justify-center font-bold py-3">Ordinal Sizes (S, M, L)</button>
+          </div>
+
+          <div id="s3-q2-feedback" class="hidden text-xs font-bold px-3 py-2 rounded-xl"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 4: WHAT IS A CSV FILE & HOW TO CREATE IT (MACOS VS WINDOWS EXCEL) ================= -->
+    <div id="slide-4" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Data Storage Format</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">What Is a CSV File &amp; How to Create One</h2>
+      </div>
+
+      <!-- Top Definition Banner -->
+      <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-2xl px-5 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-alphagen-purple text-white text-xl flex items-center justify-center shrink-0 shadow">
+            <i class="fa-solid fa-file-csv"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-alphagen-nearBlack">
+              CSV = <span class="text-alphagen-purple">Comma-Separated Values</span>
+            </h3>
+            <p class="text-xs text-alphagen-darkGrey font-medium">
+              A plain text file where the <strong>first row is the header</strong> (column names), every line after is one record, and each value is separated by a <strong>comma ( , )</strong>.
+            </p>
+          </div>
+        </div>
+        <span class="font-mono text-xs font-extrabold bg-white text-alphagen-purple px-3 py-1.5 rounded-xl border border-alphagen-purplePale shrink-0">
+          .csv extension
+        </span>
+      </div>
+
+      <!-- 2 Columns: macOS vs Windows (Excel Sheet) -->
+      <div class="grid grid-cols-2 gap-6 my-auto items-stretch">
+        <!-- Column 1: macOS (TextEdit) -->
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex flex-col justify-between shadow-lg">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="bg-alphagen-purple text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full flex items-center gap-2">
+                <i class="fa-brands fa-apple text-sm"></i> macOS (Using TextEdit)
+              </span>
+             
+            </div>
+
+            <ol class="text-xs text-slate-200 space-y-2 list-decimal list-inside leading-relaxed">
+              <li>Open <strong>TextEdit</strong> (<code class="font-mono text-cyan-300">Cmd + Space</code> → type <em>TextEdit</em> → Enter) and click <strong>File → New</strong>.</li>
+              <li>In the top menu bar, click <strong>Format → Make Plain Text</strong> (or press <code class="font-mono text-cyan-300">Shift + Cmd + T</code>).</li>
+              <li>Type your header row and data rows separated by commas (e.g., <code class="font-mono text-yellow-300">Day,Water_Intake</code>).</li>
+              <li>Click <strong>File → Save</strong> (<code class="font-mono text-cyan-300">Cmd + S</code>).</li>
+              <li>Name the file <code class="font-mono text-emerald-300 font-bold">water_intake.csv</code> (make sure the <code class="font-mono">.csv</code> extension is included) and save it in your Python project folder.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Column 2: Windows (Using Microsoft Excel Sheet) -->
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex flex-col justify-between shadow-lg">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="bg-alphagen-cyan text-alphagen-nearBlack text-xs font-extrabold px-3.5 py-1.5 rounded-full flex items-center gap-2">
+                <i class="fa-brands fa-windows text-sm"></i> Windows (Using Excel Sheet)
+              </span>
+             
+            </div>
+
+            <ol class="text-xs text-slate-200 space-y-2 list-decimal list-inside leading-relaxed">
+              <li>Open <strong>Microsoft Excel</strong> and start a new <strong>Blank Workbook</strong>.</li>
+              <li>Enter your column headings in <strong>Row 1</strong> (Cell A1: <code class="font-mono text-yellow-300">Day</code>, Cell B1: <code class="font-mono text-yellow-300">Water_Intake</code>) and enter each day's values in the rows below.</li>
+              <li>Click <strong>File → Save As</strong> and choose the exact folder where your Python script is stored.</li>
+              <li>In the <strong>Save as type</strong> dropdown, select <strong>CSV (Comma delimited) (*.csv)</strong>.</li>
+              <li>Name the file <code class="font-mono text-emerald-300 font-bold">water_intake.csv</code> and click <strong>Save</strong>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 5: WHY USE CSV + PANDAS? ================= -->
+    <div id="slide-5" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Benefits &amp; Library</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Why Use CSV Files &amp; Pandas?</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-6 my-auto items-stretch">
+        <!-- Left: 3 Benefits of CSV Files (6 cols) -->
+        <div class="col-span-6 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <h3 class="font-extrabold text-lg text-alphagen-purple mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-star text-alphagen-yellowDark"></i> Why Store Data in a CSV File?
+            </h3>
+
+            <div class="space-y-3.5 text-xs md:text-sm">
+              <div class="bg-white p-4 rounded-2xl border border-alphagen-purplePale shadow-sm flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-alphagen-purple text-white font-extrabold flex items-center justify-center shrink-0">1</div>
+                <div>
+                  <strong class="text-alphagen-nearBlack block mb-0.5">Update Data Without Editing Code</strong>
+                
+                </div>
+              </div>
+
+              <div class="bg-white p-4 rounded-2xl border border-alphagen-purplePale shadow-sm flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-alphagen-purple text-white font-extrabold flex items-center justify-center shrink-0">2</div>
+                <div>
+                  <strong class="text-alphagen-nearBlack block mb-0.5">Handle Hundreds or Thousands of Rows Easily</strong>
+                
+                </div>
+              </div>
+
+              <div class="bg-white p-4 rounded-2xl border border-alphagen-purplePale shadow-sm flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-alphagen-purple text-white font-extrabold flex items-center justify-center shrink-0">3</div>
+                <div>
+                  <strong class="text-alphagen-nearBlack block mb-0.5">Use Real-World Datasets</strong>
+                
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: What is Pandas + DataFrame + Install & Import (6 cols) -->
+        <div class="col-span-6 bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="bg-alphagen-yellow text-alphagen-nearBlack text-xs font-extrabold px-4 py-1.5 rounded-full uppercase">
+                LIBRARY: PANDAS
+              </span>
+              <span class="text-xs font-mono text-alphagen-cyan">import pandas as pd</span>
+            </div>
+
+            <h3 class="text-2xl font-extrabold text-white mb-2">What Is Pandas?</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+              <strong>Pandas</strong> is a Python library built on top of NumPy for reading and working with tabular files. It loads your CSV into a structured table called a <strong class="text-alphagen-yellow">DataFrame</strong> with labelled rows and columns.
+            </p>
+
+            <!-- Install & Import Boxes -->
+            <div class="space-y-3 font-mono text-xs">
+              <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                <div class="text-[10px] font-sans font-bold text-slate-400 uppercase mb-1">Step 1: Install in Terminal / Command Prompt</div>
+                <div class="text-alphagen-yellow">pip install pandas matplotlib</div>
+              </div>
+
+              <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                <div class="text-[10px] font-sans font-bold text-slate-400 uppercase mb-1">Step 2: Import in Your Python Script</div>
+                <div class="text-emerald-300">
+                  import pandas as pd<br>
+                  import matplotlib.pyplot as plt
+                </div>
+              </div>
+
+              <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                <div class="text-[10px] font-sans font-bold text-slate-400 uppercase mb-1">Step 3: Load CSV &amp; Access Columns by Header Name</div>
+                <div class="text-cyan-300">
+                  data = pd.read_csv('water_intake.csv')<br>
+                  <span class="text-slate-400"># Access columns: data['Day'] and data['Water_Intake']</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 6: SAMPLE CSV FILE (water_intake.csv) ================= -->
+    <div id="slide-6" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Dataset Preview</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Sample CSV File: <code class="font-mono">water_intake.csv</code></h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-6 my-auto items-stretch">
+        <!-- Left: Raw Plain-Text CSV File View (5 cols) -->
+        <div class="col-span-5 bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+              <span class="font-mono text-xs font-extrabold text-alphagen-yellow flex items-center gap-2">
+                <i class="fa-solid fa-file-lines"></i> water_intake.csv
+              </span>
+              <span class="text-[10px] font-mono bg-slate-800 text-cyan-300 px-2.5 py-1 rounded-full">8 Lines • Plain Text</span>
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 font-mono text-sm leading-loose">
+              <div class="text-alphagen-yellow font-bold border-b border-slate-800 pb-1 mb-1">Day,Water_Intake</div>
+              <div class="text-emerald-300">Monday,6</div>
+              <div class="text-emerald-300">Tuesday,7</div>
+              <div class="text-emerald-300">Wednesday,5</div>
+              <div class="text-emerald-300">Thursday,8</div>
+              <div class="text-emerald-300">Friday,7</div>
+              <div class="text-emerald-300">Saturday,9</div>
+              <div class="text-emerald-300">Sunday,6</div>
+            </div>
+          </div>
+
+          <div class="bg-alphagen-purple/30 border border-alphagen-purpleMid rounded-xl px-3.5 py-2.5 text-xs font-bold text-alphagen-yellow">
+            We will use <code class="font-mono text-white">water_intake.csv</code> to build our line chart on the next slide!
+          </div>
+        </div>
+
+        <!-- Right: Pandas DataFrame Table & Anatomy Breakdown (7 cols) -->
+        <div class="col-span-7 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-extrabold text-base text-alphagen-purple mb-3">
+              How Pandas Reads <code class="font-mono">water_intake.csv</code> into a DataFrame:
+            </h3>
+
+            <!-- Visual Table Representation -->
+            <div class="bg-white rounded-2xl border-2 border-alphagen-purplePale overflow-hidden shadow-sm mb-4">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-alphagen-purple text-white font-extrabold">
+                    <th class="p-2.5 border-r border-alphagen-purpleMid w-16">Index</th>
+                    <th class="p-2.5 border-r border-alphagen-purpleMid">data['Day']</th>
+                    <th class="p-2.5">data['Water_Intake']</th>
+                  </tr>
+                </thead>
+                <tbody class="font-mono font-semibold text-alphagen-nearBlack">
+                  <tr class="border-b border-alphagen-purplePale"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">0</td><td class="p-2 border-r border-alphagen-purplePale">Monday</td><td class="p-2 text-alphagen-purple font-bold">6</td></tr>
+                  <tr class="border-b border-alphagen-purplePale bg-alphagen-purpleGhost/40"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">1</td><td class="p-2 border-r border-alphagen-purplePale">Tuesday</td><td class="p-2 text-alphagen-purple font-bold">7</td></tr>
+                  <tr class="border-b border-alphagen-purplePale"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">2</td><td class="p-2 border-r border-alphagen-purplePale">Wednesday</td><td class="p-2 text-alphagen-purple font-bold">5</td></tr>
+                  <tr class="border-b border-alphagen-purplePale bg-alphagen-purpleGhost/40"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">3</td><td class="p-2 border-r border-alphagen-purplePale">Thursday</td><td class="p-2 text-alphagen-purple font-bold">8</td></tr>
+                  <tr class="border-b border-alphagen-purplePale"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">4</td><td class="p-2 border-r border-alphagen-purplePale">Friday</td><td class="p-2 text-alphagen-purple font-bold">7</td></tr>
+                  <tr class="border-b border-alphagen-purplePale bg-alphagen-purpleGhost/40"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">5</td><td class="p-2 border-r border-alphagen-purplePale">Saturday</td><td class="p-2 text-alphagen-purple font-bold">9</td></tr>
+                  <tr><td class="p-2 border-r border-alphagen-purplePale text-slate-400">6</td><td class="p-2 border-r border-alphagen-purplePale">Sunday</td><td class="p-2 text-alphagen-purple font-bold">6</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-white p-2.5 rounded-xl border border-alphagen-purplePale">
+              <strong class="text-alphagen-purple font-mono block">Day,Water_Intake</strong>
+              <span class="text-alphagen-darkGrey text-[11px]">Header row — becomes column names in Pandas.</span>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-alphagen-purplePale">
+              <strong class="text-alphagen-purple font-mono block">Comma ( , )</strong>
+              <span class="text-alphagen-darkGrey text-[11px]">Separator between each value on a row.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 7: INTERACTIVE LAB - WEEKLY WATER INTAKE PLOT ================= -->
+    <div id="slide-7" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Interactive Code Lab • CSV + Pandas</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Weekly Water Intake Line Plot</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+        <!-- Left: Interactive Python Code with Dropdowns (7 cols) -->
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 text-white flex flex-col justify-between shadow-xl">
+          <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 font-mono text-[11px] leading-relaxed space-y-1">
+            <!-- Line 1: Imports -->
+            <div id="cline-1" onclick="selectCodeLine(1)" class="code-line-row active-line">
+              <span class="text-purple-400 font-bold">import</span> <span class="text-cyan-300">pandas</span> <span class="text-purple-400 font-bold">as</span> pd &nbsp;|&nbsp; <span class="text-purple-400 font-bold">import</span> <span class="text-cyan-300">matplotlib.pyplot</span> <span class="text-purple-400 font-bold">as</span> plt
+            </div>
+
+            <!-- Line 2: pd.read_csv() with File Name Dropdown -->
+            <div id="cline-2" onclick="selectCodeLine(2)" class="code-line-row flex flex-wrap items-center gap-1">
+              <span>data = pd.<span class="text-yellow-300 font-bold">read_csv</span>(</span>
+              <select id="s7-csv-file" onchange="selectCodeLine(2); renderS7WaterChart()" class="code-select">
+                <option value="water_intake.csv" selected>'water_intake.csv'</option>
+                <option value="summer_hydration.csv">'summer_hydration.csv'</option>
+                <option value="athlete_water_log.csv">'athlete_water_log.csv'</option>
+              </select>
+              <span>)</span>
+              <span class="text-slate-500 text-[10px]"># Switch CSV dataset!</span>
+            </div>
+
+            <!-- Line 3: plt.plot() with Column Names + Marker + Color + Linewidth Dropdowns -->
+            <div id="cline-3" onclick="selectCodeLine(3)" class="code-line-row flex flex-wrap items-center gap-1">
+              <span>plt.<span class="text-yellow-300 font-bold">plot</span>(data[<span class="text-emerald-300">'Day'</span>], data[<span class="text-emerald-300">'Water_Intake'</span>], marker=</span>
+              <select id="s7-marker" onchange="selectCodeLine(3); renderS7WaterChart()" class="code-select">
+                <option value="o" selected>'o'</option>
+                <option value="s">'s'</option>
+                <option value="^">'^'</option>
+                <option value="D">'D'</option>
+                <option value="+">'+'</option>
+                <option value="x">'x'</option>
+                <option value="None">None</option>
+              </select>,
+              <span>color=</span>
+              <select id="s7-color" onchange="selectCodeLine(3); renderS7WaterChart()" class="code-select">
+                <option value="teal" selected>'teal'</option>
+                <option value="#5E48C4">'#5E48C4'</option>
+                <option value="#ED5661">'#ED5661'</option>
+                <option value="#0284c7">'#0284c7'</option>
+                <option value="#E6B84A">'#E6B84A'</option>
+              </select>,
+              <span>linewidth=</span>
+              <select id="s7-lw" onchange="selectCodeLine(3); renderS7WaterChart()" class="code-select">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>)
+            </div>
+
+            <!-- Line 4: Title & Labels -->
+            <div id="cline-4" onclick="selectCodeLine(4)" class="code-line-row">
+              plt.title(<span class="text-emerald-300">'Weekly Water Intake'</span>) &nbsp;|&nbsp; plt.xlabel(<span class="text-emerald-300">'Day'</span>) &nbsp;|&nbsp; plt.ylabel(<span class="text-emerald-300">'Glasses of Water'</span>)
+            </div>
+
+            <!-- Line 5: plt.grid() -->
+            <div id="cline-5" onclick="selectCodeLine(5)" class="code-line-row flex flex-wrap items-center gap-1">
+              <span>plt.<span class="text-yellow-300 font-bold">grid</span>(</span>
+              <select id="s7-grid-show" onchange="selectCodeLine(5); renderS7WaterChart()" class="code-select">
+                <option value="true" selected>True</option>
+                <option value="false">False</option>
+              </select>,
+              <span>linestyle=</span>
+              <select id="s7-grid-style" onchange="selectCodeLine(5); renderS7WaterChart()" class="code-select">
+                <option value="--" selected>'--'</option>
+                <option value="-">'-'</option>
+                <option value=":">':'</option>
+                <option value="-.">'-.'</option>
+              </select>,
+              <span>alpha=</span>
+              <select id="s7-grid-alpha" onchange="selectCodeLine(5); renderS7WaterChart()" class="code-select">
+                <option value="0.3">0.3</option>
+                <option value="0.6" selected>0.6</option>
+                <option value="0.9">0.9</option>
+              </select>)
+            </div>
+
+            <!-- Line 6: plt.savefig() -->
+            <div id="cline-6" onclick="selectCodeLine(6)" class="code-line-row flex flex-wrap items-center gap-1">
+              <span>plt.<span class="text-yellow-300 font-bold">savefig</span>(</span>
+              <select id="s7-save-name" onchange="selectCodeLine(6); renderS7WaterChart()" class="code-select">
+                <option value="water_intake_chart.png" selected>'water_intake_chart.png'</option>
+                <option value="hydration_plot.png">'hydration_plot.png'</option>
+                <option value="weekly_water.jpg">'weekly_water.jpg'</option>
+              </select>,
+              <span>dpi=</span>
+              <select id="s7-save-dpi" onchange="selectCodeLine(6); renderS7WaterChart()" class="code-select">
+                <option value="72">72</option>
+                <option value="150" selected>150</option>
+                <option value="300">300</option>
+              </select>,
+              <span>bbox_inches=<span class="text-emerald-300">'tight'</span>)</span>
+            </div>
+
+            <!-- Line 7: plt.show() -->
+            <div id="cline-7" onclick="selectCodeLine(7)" class="code-line-row">
+              plt.<span class="text-yellow-300 font-bold">show</span>()
+            </div>
+          </div>
+
+          <!-- Dynamic Explanation Box -->
+          <div id="s7-line-explain" class="bg-slate-950/95 p-3 rounded-2xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed">
+            <strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 1 — Import Pandas &amp; Matplotlib:</strong> Imports <code class="font-mono text-cyan-300">pandas</code> (<code class="font-mono">pd</code>) to read CSV tables and <code class="font-mono text-cyan-300">matplotlib.pyplot</code> (<code class="font-mono">plt</code>) to plot the line chart. Click any line or dropdown above!
+          </div>
+        </div>
+
+        <!-- Right: Live Matplotlib Graph Output (5 cols) -->
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-chart-line mr-1"></i> Live Chart Output</span>
+            <span id="s7-output-badge" class="text-[10px] font-mono font-bold bg-white px-2.5 py-0.5 rounded-full border border-alphagen-purplePale text-alphagen-purple">
+              water_intake.csv → 150 DPI
+            </span>
+          </div>
+
+          <div class="my-auto w-full bg-white rounded-2xl border-2 border-slate-300 p-2 shadow-md flex items-center justify-center">
+            <canvas id="canvas-s7-water" width="440" height="310" class="w-full h-auto rounded-lg"></canvas>
+          </div>
+
+          <div id="s7-dataset-note" class="w-full bg-white p-2 rounded-xl border border-alphagen-purplePale text-center text-[11px] font-bold text-alphagen-purple">
+            Loaded <code class="font-mono">water_intake.csv</code>: [6, 7, 5, 8, 7, 9, 6] glasses/day
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 8: CODING CHALLENGES 1 & 2 ================= -->
+    <div id="slide-8" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Hands-On Practice</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Coding Challenges: CSV + Line Plots</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-6 my-auto items-stretch">
+        <!-- LEFT HALF: CODING CHALLENGE 1 (DAILY YOUTUBE CHANNEL VIEWS) -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-purple text-white text-xs font-extrabold px-3.5 py-1 rounded-full uppercase">CODING CHALLENGE 1</span>
+            <h3 class="font-extrabold text-lg text-alphagen-purple mt-2 mb-2.5">Weekly YouTube Channel Views</h3>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="ch1-1" onclick="toggleChallengeCheck('ch1-1', 'ch1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">1. Create a CSV file named <code class="font-mono text-purple-700">youtube_views.csv</code> with columns <code class="font-mono text-purple-700">Day</code> and <code class="font-mono text-purple-700">Views</code>, and enter daily channel views for all 7 days of the week (Mon–Sun).</span>
+              </div>
+              <div class="checkbox-card" id="ch1-2" onclick="toggleChallengeCheck('ch1-2', 'ch1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">2. Save the CSV file in the same folder as your Python script, then load it into a Pandas DataFrame.</span>
+              </div>
+              <div class="checkbox-card" id="ch1-3" onclick="toggleChallengeCheck('ch1-3', 'ch1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">3. Plot a line chart with circle markers, a custom line color, a title, and labels for both axes, plus a dashed background grid.</span>
+              </div>
+              <div class="checkbox-card" id="ch1-4" onclick="toggleChallengeCheck('ch1-4', 'ch1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">4. Save your chart as <code class="font-mono text-purple-700">youtube_views_chart.png</code>, display it on screen, and note down which day had the highest spike in views.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 p-2.5 bg-white border border-alphagen-purplePale rounded-xl text-xs font-bold text-alphagen-purple text-center">
+            Challenge 1 Progress: <span id="ch1-count" class="text-alphagen-yellowDark font-extrabold">0 / 4</span> Completed
+          </div>
+        </div>
+
+        <!-- RIGHT HALF: CODING CHALLENGE 2 (WEEKLY FITNESS WEIGHT TRACKER) -->
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-yellow text-alphagen-nearBlack text-xs font-extrabold px-3.5 py-1 rounded-full uppercase">CODING CHALLENGE 2</span>
+            <h3 class="font-extrabold text-lg text-alphagen-nearBlack mt-2 mb-2.5">Weekly Weight &amp; Fitness Progress</h3>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="ch2-1" onclick="toggleChallengeCheck('ch2-1', 'ch2', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">1. Create a CSV file named <code class="font-mono text-purple-700">weekly_weight.csv</code> with columns <code class="font-mono text-purple-700">Week</code> (Week 1 to Week 8) and <code class="font-mono text-purple-700">Weight_Kg</code>, then save it in your project folder.</span>
+              </div>
+              <div class="checkbox-card" id="ch2-2" onclick="toggleChallengeCheck('ch2-2', 'ch2', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">2. Read <code class="font-mono text-purple-700">weekly_weight.csv</code> using Pandas and draw a line plot using square (<code class="font-mono">'s'</code>) or diamond (<code class="font-mono">'D'</code>) markers and line width 3.</span>
+              </div>
+              <div class="checkbox-card" id="ch2-3" onclick="toggleChallengeCheck('ch2-3', 'ch2', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">3. Test different line properties: change the marker style, line color, and grid transparency (<code class="font-mono">alpha</code>), and note down your observations.</span>
+              </div>
+              <div class="checkbox-card" id="ch2-4" onclick="toggleChallengeCheck('ch2-4', 'ch2', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">4. Export the final chart as <code class="font-mono text-purple-700">weight_progress.png</code> (150 DPI, tight layout) and display it on screen.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 p-2.5 bg-white border border-alphagen-yellowDark rounded-xl text-xs font-bold text-alphagen-nearBlack text-center">
+            Challenge 2 Progress: <span id="ch2-count" class="text-purple-700 font-extrabold">0 / 4</span> Completed
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 9: FINAL KNOWLEDGE CHECK & CELEBRATE ================= -->
+    <div id="slide-9" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Final Knowledge Check</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">CSV &amp; Pandas Line Chart Quiz</h2>
+      </div>
+
+      <div class="space-y-3 my-auto">
+        <!-- Question 1 -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-3.5 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">1. Which Pandas function reads a <code class="font-mono text-purple-700">.csv</code> file into a DataFrame table?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-4 py-2 font-mono">pd.read_csv()</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">plt.open_csv()</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">np.load_table()</button>
+          </div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-3.5 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">2. If your CSV header row is <code class="font-mono text-purple-700">Day,Water_Intake</code>, how do you access the water intake column in Pandas?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">data(Water_Intake)</button>
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-4 py-2 font-mono">data['Water_Intake']</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">csv.column[2]</button>
+          </div>
+        </div>
+
+        <!-- Question 3 -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-3.5 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">3. What is the main advantage of storing chart data in a CSV file instead of hardcoding lists inside Python?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0 max-w-[540px]">
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-3.5 py-2 text-xs">You can update or add new data rows without editing your Python code</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 text-xs">It deletes Matplotlib automatically</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grand Celebration Button -->
+      <div>
+        <button onclick="triggerGrandCelebration()" class="w-full bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold py-3.5 rounded-2xl text-base btn-interactive shadow-lg flex items-center justify-center gap-3">
+          <i class="fa-solid fa-trophy text-alphagen-purple text-xl"></i>
+          <span>Celebrate</span>
+          <span>🎉</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation Control Bar -->
+  <div class="nav-bar">
+    <button id="prev-btn" class="nav-btn btn-interactive" onclick="prevSlide()" disabled>
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Previous</span>
+    </button>
+
+    <span class="text-xs font-semibold text-white/90">
+      Use Arrow Keys (← / →) or buttons to navigate slides
+    </span>
+
+    <button id="next-btn" class="nav-btn btn-interactive" onclick="handleNextOrFinish()">
+      <span id="next-btn-text">Next</span>
+      <i id="next-btn-icon" class="fa-solid fa-arrow-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ================= JAVASCRIPT SYSTEM ================= -->
+<script>
+let currentSlide = 1;
+const totalSlides = 9;
+let soundEnabled = true;
+let audioCtx = null;
+
+/* Web Audio Synthesizer */
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'correct') {
+      o.type = 'sine';
+      o.frequency.setValueAtTime(523, now);
+      o.frequency.exponentialRampToValueAtTime(659, now + 0.15);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      o.start();
+      o.stop(now + 0.3);
+    } else if (type === 'wrong') {
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(180, now);
+      o.frequency.linearRampToValueAtTime(110, now + 0.2);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      o.start();
+      o.stop(now + 0.25);
+    } else {
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(360, now);
+      o.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      o.start();
+      o.stop(now + 0.08);
+    }
+  } catch (e) {}
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  const iconHtml = soundEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+  const topAudioBtn = document.getElementById('top-audio-btn');
+  const stageAudioBtn = document.getElementById('audio-btn');
+  if (topAudioBtn) topAudioBtn.innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high text-base"></i>' : '<i class="fa-solid fa-volume-xmark text-base"></i>';
+  if (stageAudioBtn) stageAudioBtn.innerHTML = iconHtml;
+}
+
+/* Confetti Celebrations */
+function triggerSuccessConfetti() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
+  }
+}
+
+function triggerGrandCelebration() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({
+      particleCount: 150,
+      spread: 90,
+      origin: { y: 0.5 },
+      colors: ['#5E48C4', '#FFD071', '#59E4FB', '#ED5661', '#10B981']
+    });
+    setTimeout(() => {
+      confetti({ particleCount: 90, angle: 60, spread: 55, origin: { x: 0 } });
+      confetti({ particleCount: 90, angle: 120, spread: 55, origin: { x: 1 } });
+    }, 250);
+  }
+}
+
+/* Navigation System */
+function initHeaderDots() {
+  const c = document.getElementById('header-dots-container');
+  if (!c) return;
+  c.innerHTML = '';
+  for (let i = 1; i <= totalSlides; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot-indicator ' + (i === 1 ? 'active' : '');
+    d.onclick = () => goToSlide(i);
+    c.appendChild(d);
+  }
+}
+
+function updateSlideDisplay() {
+  document.querySelectorAll('.slide-panel').forEach((p, i) => p.classList.toggle('active', i + 1 === currentSlide));
+  document.querySelectorAll('.dot-indicator').forEach((d, i) => d.classList.toggle('active', i + 1 === currentSlide));
+
+  const counterPill = document.getElementById('slide-counter-pill');
+  const dropdown = document.getElementById('slide-dropdown');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const nextBtnText = document.getElementById('next-btn-text');
+  const nextBtnIcon = document.getElementById('next-btn-icon');
+
+  if (counterPill) counterPill.innerText = `Slide ${currentSlide} / ${totalSlides}`;
+  if (dropdown) dropdown.value = currentSlide;
+  if (prevBtn) prevBtn.disabled = currentSlide === 1;
+
+  if (nextBtn && nextBtnText && nextBtnIcon) {
+    if (currentSlide === totalSlides) {
+      nextBtnText.innerText = 'End & Celebrate';
+      nextBtnIcon.className = 'fa-solid fa-flag-checkered';
+      nextBtn.classList.add('finish-btn');
+    } else {
+      nextBtnText.innerText = 'Next';
+      nextBtnIcon.className = 'fa-solid fa-arrow-right';
+      nextBtn.classList.remove('finish-btn');
+    }
+  }
+}
+
+function handleNextOrFinish() {
+  if (currentSlide === totalSlides) {
+    triggerGrandCelebration();
+  } else {
+    nextSlide();
+  }
+}
+
+function nextSlide() {
+  if (currentSlide < totalSlides) {
+    currentSlide++;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function prevSlide() {
+  if (currentSlide > 1) {
+    currentSlide--;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function goToSlide(n) {
+  if (n >= 1 && n <= totalSlides) {
+    currentSlide = n;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function fitStageToScreen() {
+  const stage = document.querySelector('.slide-stage');
+  const nav = document.querySelector('.nav-bar');
+  if (!stage) return;
+  const availableWidth = window.innerWidth - 32;
+  if (availableWidth < 1280) {
+    const scale = availableWidth / 1280;
+    stage.style.transform = `scale(${scale})`;
+    stage.style.marginBottom = `-${720 * (1 - scale)}px`;
+    if (nav) nav.style.transform = `scale(${scale})`;
+  } else {
+    stage.style.transform = 'none';
+    stage.style.marginBottom = '0px';
+    if (nav) nav.style.transform = 'none';
+  }
+}
+
+/* SLIDE 3: WARM-UP KNOWLEDGE CHECK */
+let foundDataTypeCount = 0;
+function checkDataTypePick(btn, isCorrect) {
+  if (btn.classList.contains('selected-correct')) return;
+  if (isCorrect) {
+    btn.classList.add('selected-correct');
+    foundDataTypeCount++;
+    const badge = document.getElementById('s3-q1-badge');
+    if (badge) badge.innerText = `Found: ${foundDataTypeCount} / 5`;
+    if (foundDataTypeCount === 5) {
+      triggerSuccessConfetti();
+    } else {
+      playSound('correct');
+    }
+  } else {
+    btn.classList.add('selected-wrong');
+    playSound('wrong');
+  }
+}
+
+function checkLineDataType(btn, isCorrect) {
+  const parent = btn.parentElement;
+  parent.querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected-correct', 'selected-wrong'));
+  const fb = document.getElementById('s3-q2-feedback');
+
+  if (isCorrect) {
+    btn.classList.add('selected-correct');
+    if (fb) {
+      fb.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-400';
+      fb.innerText = 'Spot on! Time-Series data (like daily water intake, daily temperatures, or weekly views) tracks changes across time, making Line Charts ideal.';
+    }
+    triggerSuccessConfetti();
+  } else {
+    btn.classList.add('selected-wrong');
+    if (fb) {
+      fb.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-red-100 text-red-900 border border-red-400';
+      fb.innerText = 'Not quite! Think about which data type tracks changes step-by-step across days, weeks, or hours.';
+    }
+    playSound('wrong');
+  }
+}
+
+/* SLIDE 7: INTERACTIVE WEEKLY WATER INTAKE PLOT LAB */
+const s7LineExplanations = {
+  1: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 1 — Import Pandas &amp; Matplotlib:</strong> Loads <code class="font-mono text-cyan-300">pandas</code> (<code class="font-mono">pd</code>) for reading CSV files and <code class="font-mono text-cyan-300">matplotlib.pyplot</code> (<code class="font-mono">plt</code>) for creating charts.',
+  2: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 2 — Read CSV with pd.read_csv():</strong> Opens the selected <code class="font-mono text-cyan-300">.csv</code> file from your script folder and stores the entire table inside the <code class="font-mono">data</code> DataFrame. Try switching CSV files in the dropdown!',
+  3: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 3 — Plot Columns from DataFrame:</strong> Passes <code class="font-mono text-emerald-300">data[\'Day\']</code> as the x-axis and <code class="font-mono text-emerald-300">data[\'Water_Intake\']</code> as the y-axis. Toggle <code class="font-mono">marker</code>, <code class="font-mono">color</code>, and <code class="font-mono">linewidth</code> to observe visual changes!',
+  4: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 4 — Title &amp; Axis Labels:</strong> Adds <code class="font-mono text-emerald-300">Weekly Water Intake</code> at the top and labels the horizontal (<code class="font-mono">Day</code>) and vertical (<code class="font-mono">Glasses of Water</code>) axes.',
+  5: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 5 — Background Grid:</strong> Draws dashed or dotted guide lines behind the plotted line so exact daily values are easy to read.',
+  6: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 6 — Save Chart Image:</strong> Exports the finished chart to disk using <code class="font-mono text-amber-300">plt.savefig()</code> before displaying it on screen.',
+  7: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Line 7 — Show Chart Window:</strong> Opens the interactive Matplotlib window on your screen.'
+};
+
+const csvDatasets = {
+  'water_intake.csv': {
+    values: [6, 7, 5, 8, 7, 9, 6],
+    note: 'Loaded <code>water_intake.csv</code>: [6, 7, 5, 8, 7, 9, 6] glasses/day'
+  },
+  'summer_hydration.csv': {
+    values: [8, 9, 10, 9, 11, 12, 10],
+    note: 'Loaded <code>summer_hydration.csv</code>: [8, 9, 10, 9, 11, 12, 10] glasses/day'
+  },
+  'athlete_water_log.csv': {
+    values: [10, 11, 9, 12, 11, 14, 8],
+    note: 'Loaded <code>athlete_water_log.csv</code>: [10, 11, 9, 12, 11, 14, 8] glasses/day'
+  }
+};
+
+function selectCodeLine(lineNum) {
+  document.querySelectorAll('#slide-7 .code-line-row').forEach(r => r.classList.remove('active-line'));
+  const target = document.getElementById(`cline-${lineNum}`);
+  if (target) target.classList.add('active-line');
+  const box = document.getElementById('s7-line-explain');
+  if (box && s7LineExplanations[lineNum]) {
+    box.innerHTML = s7LineExplanations[lineNum];
+  }
+}
+
+function renderS7WaterChart() {
+  const canvas = document.getElementById('canvas-s7-water');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  const csvKey = document.getElementById('s7-csv-file')?.value || 'water_intake.csv';
+  const dataset = csvDatasets[csvKey] || csvDatasets['water_intake.csv'];
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const vals = dataset.values;
+
+  const marker = document.getElementById('s7-marker')?.value || 'o';
+  const lineColor = document.getElementById('s7-color')?.value || 'teal';
+  const lineWidth = parseInt(document.getElementById('s7-lw')?.value || '2', 10);
+  const gridShow = document.getElementById('s7-grid-show')?.value === 'true';
+  const gridStyle = document.getElementById('s7-grid-style')?.value || '--';
+  const gridAlpha = parseFloat(document.getElementById('s7-grid-alpha')?.value || '0.6');
+  const saveName = document.getElementById('s7-save-name')?.value || 'water_intake_chart.png';
+  const saveDpi = document.getElementById('s7-save-dpi')?.value || '150';
+
+  const badge = document.getElementById('s7-output-badge');
+  if (badge) badge.innerText = `${csvKey} → ${saveName} (${saveDpi} DPI)`;
+  const noteEl = document.getElementById('s7-dataset-note');
+  if (noteEl) noteEl.innerHTML = dataset.note;
+
+  // Clear Canvas
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 54, padR = 22, padT = 36, padB = 46;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const minV = Math.min(...vals) - 1;
+  const maxV = Math.max(...vals) + 1;
+
+  // Title
+  ctx.fillStyle = '#1A1A1A';
+  ctx.font = 'bold 14px Poppins, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Weekly Water Intake', padL + plotW / 2, 22);
+
+  // Horizontal Grid & Y Ticks
+  const steps = Math.max(4, maxV - minV);
+  for (let s = 0; s <= steps; s++) {
+    const val = minV + (s / steps) * (maxV - minV);
+    const y = padT + plotH - (s / steps) * plotH;
+
+    if (gridShow) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(148, 163, 184, ${gridAlpha})`;
+      ctx.lineWidth = 1;
+      if (gridStyle === '--') ctx.setLineDash([5, 4]);
+      else if (gridStyle === ':') ctx.setLineDash([2, 3]);
+      else if (gridStyle === '-.') ctx.setLineDash([6, 3, 2, 3]);
+      else ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '10px Fira Code, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(1), padL - 7, y + 3.5);
+  }
+
+  // Vertical Grid & X Ticks
+  days.forEach((d, i) => {
+    const x = padL + (i / (days.length - 1)) * plotW;
+    if (gridShow) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(148, 163, 184, ${gridAlpha})`;
+      ctx.lineWidth = 1;
+      if (gridStyle === '--') ctx.setLineDash([5, 4]);
+      else if (gridStyle === ':') ctx.setLineDash([2, 3]);
+      else if (gridStyle === '-.') ctx.setLineDash([6, 3, 2, 3]);
+      else ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = '#1A1A1A';
+    ctx.font = '9.5px Poppins, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(d, x, padT + plotH + 16);
+  });
+
+  // Spines Box
+  ctx.strokeStyle = '#1A1A1A';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  // Axis Labels
+  ctx.fillStyle = '#1A1A1A';
+  ctx.font = 'bold 11px Poppins, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Day', padL + plotW / 2, h - 8);
+
+  ctx.save();
+  ctx.translate(15, padT + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Glasses of Water', 0, 0);
+  ctx.restore();
+
+  // Connecting Line
+  const mapColor = lineColor === 'teal' ? '#008080' : lineColor;
+  ctx.strokeStyle = mapColor;
+  ctx.lineWidth = lineWidth;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    const x = padL + (i / (days.length - 1)) * plotW;
+    const y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Markers
+  if (marker !== 'None') {
+    vals.forEach((v, i) => {
+      const x = padL + (i / (days.length - 1)) * plotW;
+      const y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+      ctx.fillStyle = mapColor;
+      ctx.strokeStyle = mapColor;
+      ctx.lineWidth = 2;
+
+      if (marker === 'o') {
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5 + lineWidth * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (marker === 's') {
+        const sz = 9 + lineWidth * 0.6;
+        ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+      } else if (marker === '^') {
+        const r = 6 + lineWidth * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y - r);
+        ctx.lineTo(x - r, y + r);
+        ctx.lineTo(x + r, y + r);
+        ctx.closePath();
+        ctx.fill();
+      } else if (marker === 'D') {
+        const r = 6 + lineWidth * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y - r);
+        ctx.lineTo(x + r, y);
+        ctx.lineTo(x, y + r);
+        ctx.lineTo(x - r, y);
+        ctx.closePath();
+        ctx.fill();
+      } else if (marker === '+') {
+        const r = 6;
+        ctx.beginPath();
+        ctx.moveTo(x - r, y);
+        ctx.lineTo(x + r, y);
+        ctx.moveTo(x, y - r);
+        ctx.lineTo(x, y + r);
+        ctx.stroke();
+      } else if (marker === 'x') {
+        const r = 5;
+        ctx.beginPath();
+        ctx.moveTo(x - r, y - r);
+        ctx.lineTo(x + r, y + r);
+        ctx.moveTo(x + r, y - r);
+        ctx.lineTo(x - r, y + r);
+        ctx.stroke();
+      }
+    });
+  }
+}
+
+/* SLIDE 8: CHECKLIST TOGGLER */
+function toggleChallengeCheck(cardId, groupPrefix, total) {
+  playSound('pop');
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  card.classList.toggle('checked');
+
+  let checked = 0;
+  for (let i = 1; i <= total; i++) {
+    if (document.getElementById(`${groupPrefix}-${i}`)?.classList.contains('checked')) {
+      checked++;
+    }
+  }
+  const cEl = document.getElementById(`${groupPrefix}-count`);
+  if (cEl) cEl.innerText = `${checked} / ${total}`;
+  if (checked === total) triggerSuccessConfetti();
+}
+
+/* SLIDE 9: FINAL QUIZ */
+function checkFinalQuiz(btn, isCorrect) {
+  const row = btn.parentElement;
+  row.querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected-correct', 'selected-wrong'));
+
+  if (isCorrect) {
+    btn.classList.add('selected-correct');
+    playSound('correct');
+  } else {
+    btn.classList.add('selected-wrong');
+    playSound('wrong');
+  }
+}
+
+/* Global Listeners & Keyboard Hook */
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') handleNextOrFinish();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+
+window.addEventListener('resize', fitStageToScreen);
+
+function initPresentation() {
+  currentSlide = 1;
+  initHeaderDots();
+  updateSlideDisplay();
+  fitStageToScreen();
+  renderS7WaterChart();
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initPresentation);
+} else {
+  initPresentation();
+}
+</script>
+</body>
+</html>
